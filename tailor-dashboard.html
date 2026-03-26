@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TailorWala — Tailor Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --teal: #0F6E56; --teal-light: #E1F5EE; --teal-mid: #1D9E75; --teal-dark: #085041;
+      --orange: #D85A30; --orange-light: #FAECE7;
+      --bg: #F1EFE8; --card: #fff; --muted: #888780; --border: rgba(0,0,0,0.10); --text: #2C2C2A;
+      --pending: #F59E0B; --accepted: #1D9E75; --rejected: #E24B4A; --completed: #0F6E56;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    h1,h2,h3 { font-family: 'Syne', sans-serif; }
+
+    /* NAV */
+    .nav { background: #fff; border-bottom: 1px solid var(--border); padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 58px; position: sticky; top: 0; z-index: 100; }
+    .brand { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--teal); text-decoration: none; }
+    .brand span { color: var(--orange); }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-badge { font-size: 13px; background: var(--teal-light); color: var(--teal); padding: 5px 14px; border-radius: 20px; font-weight: 600; }
+    .btn-logout { background: none; border: 1.5px solid var(--border); padding: 6px 16px; border-radius: 20px; font-size: 13px; cursor: pointer; color: var(--muted); font-family: 'DM Sans', sans-serif; }
+    .btn-logout:hover { border-color: var(--orange); color: var(--orange); }
+
+    /* LAYOUT */
+    .layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 58px); }
+    @media(max-width:768px) { .layout { grid-template-columns: 1fr; } .sidebar { display: none; } }
+
+    /* SIDEBAR */
+    .sidebar { background: #fff; border-right: 1px solid var(--border); padding: 1.5rem 1rem; }
+    .tailor-profile-card { background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%); color: white; border-radius: 16px; padding: 1.25rem; margin-bottom: 1.5rem; text-align: center; }
+    .avatar-ring { width: 64px; height: 64px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 0.75rem; border: 2px solid rgba(255,255,255,0.4); }
+    .tailor-profile-card h3 { font-size: 15px; margin-bottom: 4px; }
+    .tailor-profile-card p { font-size: 12px; opacity: 0.8; }
+    .availability-toggle { display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.15); border-radius: 10px; padding: 8px 12px; margin-top: 12px; }
+    .availability-toggle span { font-size: 12px; }
+    .toggle-switch { position: relative; width: 40px; height: 22px; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: rgba(255,255,255,0.3); border-radius: 22px; transition: 0.3s; }
+    .toggle-slider:before { content: ''; position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+    input:checked + .toggle-slider { background: #5DCAA5; }
+    input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+    .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 14px; color: var(--muted); transition: all 0.2s; text-decoration: none; }
+    .sidebar-nav-item:hover, .sidebar-nav-item.active { background: var(--teal-light); color: var(--teal); font-weight: 500; }
+    .sidebar-nav-item i { width: 18px; text-align: center; }
+    .sidebar-section { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; padding: 12px 12px 6px; }
+
+    /* MAIN */
+    .main { padding: 1.5rem; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* STATS ROW */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 1.5rem; }
+    @media(max-width:900px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+    .stat-card { background: #fff; border-radius: 16px; padding: 1.1rem; border: 1px solid var(--border); }
+    .stat-card .icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 0.75rem; }
+    .stat-card .num { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; color: var(--teal); }
+    .stat-card .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ic-teal { background: var(--teal-light); }
+    .ic-orange { background: var(--orange-light); }
+    .ic-yellow { background: #FEF3C7; }
+    .ic-purple { background: #EDE9FE; }
+
+    /* SECTION HEADER */
+    .sec-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .sec-hdr h2 { font-size: 1.1rem; }
+    .badge-count { background: var(--orange); color: white; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-left: 8px; }
+
+    /* ORDER CARDS */
+    .orders-list { display: flex; flex-direction: column; gap: 14px; }
+    .order-card { background: #fff; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; transition: box-shadow 0.2s; }
+    .order-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .order-header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); }
+    .garment-badge { font-size: 13px; font-weight: 700; color: var(--teal); display: flex; align-items: center; gap: 6px; }
+    .customer-info { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .customer-info strong { color: var(--text); }
+    .order-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; white-space: nowrap; }
+    .st-pending { background: var(--pending); }
+    .st-accepted { background: var(--accepted); }
+    .st-rejected { background: var(--rejected); }
+    .st-completed { background: var(--completed); }
+
+    /* MEASUREMENTS GRID */
+    .measure-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; padding: 12px 16px; background: #FAFAF8; border-bottom: 1px solid var(--border); }
+    .measure-item { text-align: center; background: #fff; border-radius: 8px; padding: 8px 6px; border: 1px solid var(--border); }
+    .measure-val { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--teal); }
+    .measure-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; margin-top: 1px; }
+    .size-chip { display: inline-block; background: var(--teal); color: white; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; padding: 4px 12px; border-radius: 20px; margin-top: 4px; }
+    .no-measurements { padding: 10px 16px; font-size: 12px; color: var(--muted); background: #FAFAF8; border-bottom: 1px solid var(--border); }
+
+    /* ORDER ACTIONS */
+    .order-actions { padding: 12px 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .estimate-input { flex: 1; min-width: 130px; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; }
+    .estimate-input:focus { border-color: var(--teal); }
+    .btn-action { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.2s; }
+    .btn-action:hover { opacity: 0.85; }
+    .btn-accept { background: var(--teal); color: white; }
+    .btn-reject { background: var(--rejected); color: white; }
+    .btn-complete { background: var(--teal-mid); color: white; }
+    .order-status-note { font-size: 12px; color: var(--muted); flex: 1; }
+
+    /* AI SUGGESTION BOX */
+    .ai-box { padding: 14px 16px; background: linear-gradient(135deg, #E1F5EE, #F0FFF9); border-top: 1px solid #C4EBD9; }
+    .ai-box-title { font-size: 11px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+    .ai-box-content { font-size: 12px; color: #3A5049; line-height: 1.6; }
+    .btn-get-ai { font-size: 12px; background: var(--teal); color: white; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+    /* DESIGNS */
+    .designs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .design-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .design-card img { width: 100%; height: 130px; object-fit: cover; }
+    .design-card-body { padding: 10px; }
+    .design-title { font-weight: 600; font-size: 13px; }
+    .design-price { color: var(--orange); font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+    /* UPLOAD FORM */
+    .upload-form { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; margin-bottom: 1.5rem; }
+    .upload-form h3 { font-size: 15px; margin-bottom: 1rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media(max-width:500px) { .form-grid { grid-template-columns: 1fr; } }
+    .inp { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; }
+    .inp:focus { border-color: var(--teal); }
+    .btn-upload { background: var(--teal); color: white; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; font-family: 'DM Sans', sans-serif; }
+
+    /* FILTER TABS */
+    .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .filter-tab { padding: 6px 16px; border-radius: 20px; border: 1.5px solid var(--border); background: none; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--muted); }
+    .filter-tab.active { background: var(--teal); color: white; border-color: var(--teal); }
+
+    /* EMPTY STATE */
+    .empty { text-align: center; padding: 3rem; color: var(--muted); }
+    .empty .empty-icon { font-size: 48px; margin-bottom: 1rem; }
+    .empty p { font-size: 14px; }
+
+    /* LOADER */
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--teal-light); border-top-color: var(--teal); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--teal-dark); color: white; padding: 12px 20px; border-radius: 12px; font-size: 14px; z-index: 9999; transform: translateY(80px); opacity: 0; transition: all 0.3s ease; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="brand" href="index.html">✂ Tailor<span>Wala</span></a>
+  <div class="nav-right">
+    <span class="nav-badge">🧵 Tailor Portal</span>
+    <span id="nav-tailor-name" style="font-size:14px;font-weight:500;"></span>
+    <button class="btn-logout" onclick="doLogout()">Logout</button>
+  </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="tailor-profile-card">
+      <div class="avatar-ring">🧵</div>
+      <h3 id="sidebar-shop-name">Shop Name</h3>
+      <p id="sidebar-tailor-name">Tailor</p>
+      <div class="availability-toggle">
+        <span>Accepting Orders</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="avail-toggle" onchange="toggleAvailability(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="sidebar-section">Menu</div>
+    <nav class="sidebar-nav">
+      <a class="sidebar-nav-item active" onclick="switchPage('orders')" id="nav-orders">
+        <i class="fa fa-inbox"></i> Orders <span class="badge-count" id="pending-count" style="display:none">0</span>
+      </a>
+      <a class="sidebar-nav-item" onclick="switchPage('designs')" id="nav-designs">
+        <i class="fa fa-images"></i> My Designs
+      </a>
+      <a class="sidebar-nav-item" href="index.html">
+        <i class="fa fa-home"></i> Main Site
+      </a>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ORDERS PAGE -->
+    <div class="page active" id="page-orders">
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="icon ic-teal">📦</div><div class="num" id="stat-total">—</div><div class="lbl">Total Orders</div></div>
+        <div class="stat-card"><div class="icon ic-yellow">⏳</div><div class="num" id="stat-pending">—</div><div class="lbl">Pending</div></div>
+        <div class="stat-card"><div class="icon ic-teal">✅</div><div class="num" id="stat-accepted">—</div><div class="lbl">Accepted</div></div>
+        <div class="stat-card"><div class="icon ic-purple">🎉</div><div class="num" id="stat-completed">—</div><div class="lbl">Completed</div></div>
+      </div>
+
+      <div class="sec-hdr">
+        <h2>📥 Incoming Orders</h2>
+        <button onclick="loadOrders()" style="background:none;border:none;cursor:pointer;color:var(--teal);font-size:13px;">🔄 Refresh</button>
+      </div>
+
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="filterOrders('all', this)">All</button>
+        <button class="filter-tab" onclick="filterOrders('pending', this)">⏳ Pending</button>
+        <button class="filter-tab" onclick="filterOrders('accepted', this)">✅ Accepted</button>
+        <button class="filter-tab" onclick="filterOrders('rejected', this)">❌ Rejected</button>
+        <button class="filter-tab" onclick="filterOrders('completed', this)">🎉 Completed</button>
+      </div>
+
+      <div class="orders-list" id="orders-list">
+        <div class="empty"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- DESIGNS PAGE -->
+    <div class="page" id="page-designs">
+      <div class="upload-form">
+        <h3>➕ Upload New Design</h3>
+        <div class="form-grid">
+          <input class="inp" type="text" id="design-title" placeholder="Design Title (e.g. Bridal Lehenga)">
+          <input class="inp" type="text" id="design-price" placeholder="Price (e.g. ₹5,000)">
+        </div>
+        <input class="inp" type="file" id="design-image" accept="image/*" style="margin-top:10px;">
+        <button class="btn-upload" onclick="uploadDesign()">📤 Upload Design</button>
+      </div>
+      <div class="sec-hdr"><h2>🖼 My Designs</h2></div>
+      <div class="designs-grid" id="designs-grid">
+        <div class="empty"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = window.location.protocol === 'file:' ? 'http://localhost:3000' : window.location.origin;
+let allOrders = [];
+let currentFilter = 'all';
+let user = null;
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+
+window.onload = function () {
+    const saved = localStorage.getItem('tw_user');
+    if (!saved) { window.location.href = 'register.html?mode=login'; return; }
+    user = JSON.parse(saved);
+    if (user.role !== 'tailor') { alert('Tailor access only.'); window.location.href = 'index.html'; return; }
+
+    document.getElementById('nav-tailor-name').textContent = user.name;
+    document.getElementById('sidebar-shop-name').textContent = user.name;
+    document.getElementById('sidebar-tailor-name').textContent = 'Tailor';
+    document.getElementById('avail-toggle').checked = !!user.isActive;
+
+    loadOrders();
+};
+
+function doLogout() {
+    localStorage.removeItem('tw_user');
+    window.location.href = 'register.html?mode=login';
+}
+
+function switchPage(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.sidebar-nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.getElementById('nav-' + page).classList.add('active');
+    if (page === 'designs') loadDesigns();
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── Availability ─────────────────────────────────────────────────────────────
+
+async function toggleAvailability(isActive) {
+    if (!user?.tailorId) return;
+    try {
+        await fetch(`${API}/api/tailors/${user.tailorId}/status`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isActive })
+        });
+        user.isActive = isActive;
+        localStorage.setItem('tw_user', JSON.stringify(user));
+        showToast(isActive ? '✅ Now accepting orders' : '⏸ Paused new orders');
+    } catch (e) { showToast('Error updating status'); }
+}
+
+// ─── Orders ───────────────────────────────────────────────────────────────────
+
+function predictSize(chest) {
+    chest = parseFloat(chest);
+    if (!chest) return null;
+    if (chest <= 34) return 'S';
+    if (chest <= 38) return 'M';
+    if (chest <= 42) return 'L';
+    if (chest <= 46) return 'XL';
+    return 'XXL';
+}
+
+async function loadOrders() {
+    if (!user?.tailorId) return;
+    const list = document.getElementById('orders-list');
+    list.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+
+    try {
+        const res = await fetch(`${API}/api/orders/tailor/${user.tailorId}`);
+        allOrders = await res.json();
+        updateStats(allOrders);
+        renderOrders(currentFilter);
+    } catch (e) {
+        list.innerHTML = '<div class="empty"><p style="color:red">Failed to load orders. Is the server running?</p></div>';
+    }
+}
+
+function updateStats(orders) {
+    document.getElementById('stat-total').textContent = orders.length;
+    document.getElementById('stat-pending').textContent = orders.filter(o => o.status === 'pending').length;
+    document.getElementById('stat-accepted').textContent = orders.filter(o => o.status === 'accepted').length;
+    document.getElementById('stat-completed').textContent = orders.filter(o => o.status === 'completed').length;
+    const pCount = orders.filter(o => o.status === 'pending').length;
+    const pc = document.getElementById('pending-count');
+    pc.textContent = pCount;
+    pc.style.display = pCount > 0 ? 'inline-flex' : 'none';
+}
+
+function filterOrders(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderOrders(filter);
+}
+
+function renderOrders(filter) {
+    const list = document.getElementById('orders-list');
+    const filtered = filter === 'all' ? allOrders : allOrders.filter(o => o.status === filter);
+
+    if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No ${filter === 'all' ? '' : filter} orders yet.</p></div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(o => {
+        const m = o.measurements || {};
+        const hasMeasurements = Object.values(m).some(v => v);
+        const size = hasMeasurements ? predictSize(m.chest) : null;
+        const date = new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        const statusClass = { pending: 'st-pending', accepted: 'st-accepted', rejected: 'st-rejected', completed: 'st-completed' }[o.status] || 'st-pending';
+
+        const measureHtml = hasMeasurements ? `
+        <div class="measure-grid">
+          ${m.chest ? `<div class="measure-item"><div class="measure-val">${m.chest}"</div><div class="measure-lbl">Chest</div></div>` : ''}
+          ${m.waist ? `<div class="measure-item"><div class="measure-val">${m.waist}"</div><div class="measure-lbl">Waist</div></div>` : ''}
+          ${m.shoulder ? `<div class="measure-item"><div class="measure-val">${m.shoulder}"</div><div class="measure-lbl">Shoulder</div></div>` : ''}
+          ${m.hip ? `<div class="measure-item"><div class="measure-val">${m.hip}"</div><div class="measure-lbl">Hip</div></div>` : ''}
+          ${m.length ? `<div class="measure-item"><div class="measure-val">${m.length}"</div><div class="measure-lbl">Length</div></div>` : ''}
+          ${size ? `<div class="measure-item"><div class="measure-val" style="color:var(--orange)">${size}</div><div class="measure-lbl">Size</div></div>` : ''}
+        </div>` : `<div class="no-measurements">📏 No measurements provided by customer</div>`;
+
+        const actionsHtml = o.status === 'pending' ? `
+        <div class="order-actions">
+          <input type="text" class="estimate-input" id="time-${o.id}" value="${o.estimated_time || ''}" placeholder="Delivery time (e.g. 3 days)">
+          <button class="btn-action btn-accept" onclick="acceptOrder(${o.id})">✅ Accept</button>
+          <button class="btn-action btn-reject" onclick="updateStatus(${o.id}, 'rejected')">❌ Reject</button>
+        </div>` : o.status === 'accepted' ? `
+        <div class="order-actions">
+          <span class="order-status-note">⏱ ETA: ${o.estimated_time || 'Not set'}</span>
+          <button class="btn-action btn-complete" onclick="updateStatus(${o.id}, 'completed')">🎉 Mark Complete</button>
+        </div>` : `
+        <div class="order-actions">
+          <span class="order-status-note">Order ${o.status}${o.estimated_time ? ' · ETA: ' + o.estimated_time : ''}</span>
+        </div>`;
+
+        return `
+        <div class="order-card" id="order-card-${o.id}">
+          <div class="order-header">
+            <div>
+              <div class="garment-badge">👕 ${o.garment_type}</div>
+              <div class="customer-info">👤 <strong>${o.customer_name}</strong> &nbsp; 📞 <a href="tel:${o.customer_phone}" style="color:var(--teal)">${o.customer_phone}</a></div>
+              <div class="order-date">📅 ${date} &nbsp;·&nbsp; #${o.id}</div>
+            </div>
+            <span class="status-pill ${statusClass}">${o.status.toUpperCase()}</span>
+          </div>
+          ${measureHtml}
+          ${actionsHtml}
+        </div>`;
+    }).join('');
+}
+
+async function acceptOrder(orderId) {
+    const timeframe = document.getElementById(`time-${orderId}`)?.value?.trim();
+    if (!timeframe) { showToast('⚠️ Please enter delivery estimate first'); document.getElementById(`time-${orderId}`)?.focus(); return; }
+    try {
+        const res = await fetch(`${API}/api/orders/${orderId}/timeframe`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estimatedTime: timeframe })
+        });
+        if (res.ok) { showToast('✅ Order accepted!'); loadOrders(); }
+    } catch (e) { showToast('Error accepting order'); }
+}
+
+async function updateStatus(orderId, status) {
+    try {
+        const res = await fetch(`${API}/api/orders/${orderId}/status`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status })
+        });
+        if (res.ok) { showToast(status === 'rejected' ? '❌ Order rejected' : '🎉 Order marked complete!'); loadOrders(); }
+    } catch (e) { showToast('Error updating order'); }
+}
+
+// ─── Designs ──────────────────────────────────────────────────────────────────
+
+async function loadDesigns() {
+    const grid = document.getElementById('designs-grid');
+    grid.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+    try {
+        const res = await fetch(`${API}/api/designs/${user.tailorId}`);
+        const designs = await res.json();
+        grid.innerHTML = designs.length === 0
+            ? '<div class="empty"><div class="empty-icon">🖼</div><p>No designs yet. Upload your first!</p></div>'
+            : designs.map(d => `
+            <div class="design-card">
+              <img src="${d.image_data}" alt="${d.title}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22130%22%3E%3Crect width=%22160%22 height=%22130%22 fill=%22%23E1F5EE%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-size=%2232%22%3E🧵%3C/text%3E%3C/svg%3E'">
+              <div class="design-card-body"><div class="design-title">${d.title}</div><div class="design-price">${d.price}</div></div>
+            </div>`).join('');
+    } catch (e) {
+        grid.innerHTML = '<div class="empty"><p style="color:red">Error loading designs</p></div>';
+    }
+}
+
+async function uploadDesign() {
+    const title = document.getElementById('design-title').value.trim();
+    const price = document.getElementById('design-price').value.trim();
+    const fileInput = document.getElementById('design-image');
+    if (!title || !price || !fileInput.files[0]) { showToast('⚠️ Please fill all fields'); return; }
+    const btn = document.querySelector('.btn-upload');
+    btn.disabled = true; btn.textContent = 'Uploading...';
+    const reader = new FileReader();
+    reader.onload = async function (e) {
+        try {
+            const res = await fetch(`${API}/api/designs`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tailorId: user.tailorId, title, price, imageData: e.target.result })
+            });
+            if (res.ok) {
+                showToast('✅ Design uploaded!');
+                document.getElementById('design-title').value = '';
+                document.getElementById('design-price').value = '';
+                fileInput.value = '';
+                loadDesigns();
+            } else { showToast('Error uploading design'); }
+        } catch (err) { showToast('Server error'); }
+        finally { btn.disabled = false; btn.textContent = '📤 Upload Design'; }
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+}
+</script>
+</body>
+</html>

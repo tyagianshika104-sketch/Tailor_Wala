@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TailorWala | Find & Book Local Tailors</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=DM+Sans:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        /* SPLASH SCREEN CSS */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #0F6E56 0%, #0A4A3A 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out, visibility 0.8s;
+        }
+
+        #splash-screen.hide {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(1.05);
+        }
+
+        .splash-logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: popIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+        }
+
+        .splash-logo span {
+            color: #FAECE7;
+            opacity: 0.9;
+        }
+
+        .splash-icon {
+            font-size: 4rem;
+            animation: spinDrop 1s ease-out both;
+            color: #D85A30;
+        }
+
+        .splash-subtitle {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1.2rem;
+            margin-top: 15px;
+            letter-spacing: 1px;
+            color: #E1F5EE;
+            animation: fadeInUp 0.8s ease-out 0.6s both;
+        }
+
+        .loader-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #D85A30;
+            border-radius: 50%;
+            margin: 0 4px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .loader-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .loader-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes spinDrop {
+            0% {
+                transform: translateY(-50px) rotate(-90deg);
+                opacity: 0;
+            }
+
+            100% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInUp {
+            0% {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .status-online { background: #1D9E75; box-shadow: 0 0 5px #1D9E75; }
+        .status-offline { background: #E24B4A; }
+    </style>
+</head>
+
+<body style="overflow: hidden;">
+    <canvas id="spider-web"
+        style="position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; pointer-events:none;"></canvas>
+
+
+    <!-- SPLASH SCREEN -->
+    <div id="splash-screen">
+        <div class="splash-logo">
+            <div class="splash-icon">✂</div>
+            <div>Tailor<span>Wala</span></div>
+        </div>
+        <div class="splash-subtitle">
+            Stitching local connections
+            <div style="margin-top: 20px; text-align: center;">
+                <span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- LANGUAGE TOGGLE -->
+    <div id="lang-bar"
+        style="background:#0F6E56;color:white;text-align:center;padding:6px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:12px">
+        <span id="lang-msg">🌐 Choose your language / अपनी भाषा चुनें</span>
+        <button onclick="setLang('en')" id="btn-en"
+            style="background:white;color:#0F6E56;border:none;padding:3px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer">English</button>
+        <button onclick="setLang('hi')" id="btn-hi"
+            style="background:rgba(255,255,255,0.2);color:white;border:1px solid rgba(255,255,255,0.5);padding:3px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer">हिंदी</button>
+    </div>
+
+    <!-- NAV -->
+    <nav class="navbar">
+        <div class="container flex-between">
+            <div class="brand">✂ Tailor<span>Wala</span></div>
+            <div class="nav-links">
+                <a onclick="show('home')" data-en="Home" data-hi="होम">Home</a>
+                <a onclick="show('search')" data-en="Find Tailor" data-hi="दर्जी खोजें">Find Tailor</a>
+                <a onclick="show('track')" data-en="Track Order" data-hi="ऑर्डर ट्रैक">Track Order</a>
+                <a onclick="window.location.href='measurements.html'" data-en="Measurements"
+                    data-hi="माप">Measurements</a>
+                <button class="btn-nav" id="login-btn" onclick="show('login')" data-en="Login / Register"
+                    data-hi="लॉगिन / रजिस्टर">Login / Register</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- USER BAR -->
+    <div id="user-bar"
+        style="display:none;background:#0F6E56;color:white;text-align:center;padding:8px;font-size:14px;position:sticky;top:0;z-index:99">
+        👋 <span data-en="Welcome!" data-hi="स्वागत है!">Welcome!</span> <span id="user-name-show"></span> | <span
+            style="cursor:pointer;text-decoration:underline" onclick="logout()" data-en="Logout"
+            data-hi="लॉगआउट">Logout</span>
+    </div>
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+
+        <!-- HERO with background image -->
+        <section class="hero" style="background-image:url('tailor-bg.png')">
+            <div class="hero-overlay"></div>
+            <div class="container hero-content">
+                <h1 data-en="Empowering Local Tailors<br>with <span>Digital Visibility</span>"
+                    data-hi="स्थानीय दर्जियों को<br><span>डिजिटल पहचान</span> दिलाएं">Empowering Local Tailors<br>with
+                    <span>Digital Visibility</span>
+                </h1>
+                <p data-en="Find nearby tailors, browse stitching designs, and book your custom outfit. 100% verified tailors with real GPS locations."
+                    data-hi="पास के दर्जी खोजें, डिज़ाइन देखें और अपना आर्डर बुक करें। 100% verified दर्जी, असली GPS लोकेशन के साथ।">
+                    Find nearby tailors, browse stitching designs, and book your custom outfit. 100% verified tailors
+                    with real GPS locations.</p>
+                <div class="hero-btns">
+                    <button class="btn-primary" onclick="show('search')"><i class="fa-solid fa-search"></i> <span
+                            data-en="Find Tailor" data-hi="दर्जी खोजें">Find Tailor</span></button>
+                    <button class="btn-secondary" onclick="window.location.href='register.html'"><i
+                            class="fa-solid fa-store"></i> <span data-en="Join as Tailor"
+                            data-hi="दर्जी के रूप में जुड़ें">Join as Tailor</span></button>
+                </div>
+            </div>
+        </section>
+
+        <section class="features">
+            <div class="container">
+                <h2 class="sec-title"><span data-en="Why Choose" data-hi="क्यों चुनें">Why Choose</span> <span
+                        class="teal-text">Tailor Wala?</span></h2>
+                <div class="feat-grid">
+                    <div class="feat-card">
+                        <div class="feat-icon teal-icon"><i class="fa-solid fa-location-dot"></i></div>
+                        <h3 data-en="Verified Locations" data-hi="सत्यापित स्थान">Verified Locations</h3>
+                        <p data-en="Every tailor's shop is GPS-verified — no fake or duplicate listings ever."
+                            data-hi="हर दर्जी की दुकान GPS-verified है — कोई नकली लिस्टिंग नहीं।">Every tailor's shop is
+                            GPS-verified — no fake or duplicate listings ever.</p>
+                    </div>
+                    <div class="feat-card">
+                        <div class="feat-icon orange-icon"><i class="fa-solid fa-mobile-screen"></i></div>
+                        <h3 data-en="Easy Registration" data-hi="आसान रजिस्ट्रेशन">Easy Registration</h3>
+                        <p data-en="Register with just your name, phone number and password — quick and simple."
+                            data-hi="सिर्फ नाम, फोन नंबर और पासवर्ड से रजिस्टर करें — आसान और तेज़।">Register with just
+                            your name, phone number and password — quick and simple.</p>
+                    </div>
+                    <div class="feat-card">
+                        <div class="feat-icon teal-icon"><i class="fa-solid fa-ruler"></i></div>
+                        <h3 data-en="Digital Measurements" data-hi="डिजिटल माप">Digital Measurements</h3>
+                        <p data-en="Save your measurements once, use them across all your tailor bookings."
+                            data-hi="एक बार माप सेव करें, सभी बुकिंग में उपयोग करें।">Save your measurements once, use
+                            them across all your tailor bookings.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+
+        <section class="tailors-section">
+            <div class="container">
+                <div class="sec-header">
+                    <h2><span data-en="Featured" data-hi="प्रमुख">Featured</span> <span class="teal-text"><span
+                                data-en="Tailors" data-hi="दर्जी">Tailors</span></span></h2>
+                    <span class="view-all" onclick="show('search')" data-en="View All →" data-hi="सभी देखें →">View All
+                        →</span>
+                </div>
+                <div class="tailors-grid" id="home-tailors"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="screen" id="screen-search">
+        <div class="search-page">
+            <div class="search-bar-wrap">
+                <h3 data-en="Find Tailors Near You" data-hi="पास के दर्जी खोजें">Find Tailors Near You</h3>
+                <div class="search-row">
+                    <input class="search-input" id="search-q" data-en-placeholder="Search by name or specialty..."
+                        data-hi-placeholder="नाम या स्पेशलिटी से खोजें..." placeholder="Search by name or specialty...">
+                    <button class="loc-btn" onclick="useLocation()"><i class="fa-solid fa-location-dot"></i> <span
+                            data-en="Use My Location" data-hi="मेरी लोकेशन">Use My Location</span></button>
+                    <button class="search-go" onclick="doSearch()" data-en="Search" data-hi="खोजें">Search</button>
+                </div>
+                <div id="loc-status" style="font-size:12px;color:#0F6E56;margin-top:8px;min-height:18px"></div>
+            </div>
+            <div id="real-search-map"
+                style="height:280px;border-radius:16px;margin-bottom:1rem;border:0.5px solid rgba(0,0,0,0.12);overflow:hidden;z-index:1">
+            </div>
+            <div style="font-size:13px;color:#0F6E56;margin-bottom:1rem;font-weight:500" id="result-count">📍 <span
+                    data-en="All tailors shown" data-hi="सभी दर्जी दिख रहे हैं">All tailors shown</span></div>
+            <div class="tailors-grid" id="tailor-results"></div>
+        </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen" id="screen-profile">
+        <div class="profile-page">
+            <div class="back-link" onclick="show('search')" style="margin-bottom:1rem">← <span data-en="Back to Search"
+                    data-hi="खोज पर वापस">Back to Search</span></div>
+            <div class="profile-hero-card">
+                <div class="profile-top">
+                    <div class="profile-avatar">🧵</div>
+                    <div class="profile-info">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <h2 id="profile-name">Tailor Name</h2>
+                            <span id="profile-status-badge" style="font-size:12px; padding:3px 10px; border-radius:20px; color:white; font-weight:bold;">Active</span>
+                        </div>
+                        <div class="loc-detail"><i class="fa-solid fa-location-dot"></i> <strong
+                                id="profile-addr">Address</strong></div>
+                        <div style="font-size:12px;color:#888780;margin-top:4px">✅ GPS Verified &nbsp;|&nbsp; 🕐 <span
+                                data-en="Open: 9am – 8pm" data-hi="खुला: सुबह 9 – शाम 8">Open: 9am – 8pm</span></div>
+                        <div style="margin-top:8px"><span class="rating">⭐ <span id="profile-rating">5.0</span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat">
+                        <div class="stat-num">New</div>
+                        <div class="stat-lbl" data-en="Tailor" data-hi="दर्जी">Tailor</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-num">GPS</div>
+                        <div class="stat-lbl" data-en="Verified" data-hi="सत्यापित">Verified</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-num" id="profile-dist">—</div>
+                        <div class="stat-lbl" data-en="Distance" data-hi="दूरी">Distance</div>
+                    </div>
+                </div>
+                <!-- CALL BUTTON -->
+                <a href="#" id="profile-call-btn" class="btn-full" style="background:#D85A30; margin-top:15px; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:10px; color:white; height:45px; border-radius:12px;">
+                    <i class="fa-solid fa-phone"></i> <span>Call Tailor</span>
+                </a>
+            </div>
+            <div class="profile-section" style="margin-bottom: 20px;">
+                <h4 class="section-label">DESIGNS & PRICING</h4>
+                <div id="tailor-designs-list" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:10px;"></div>
+            </div>
+
+            <!-- MEASUREMENTS SECTION (shown only to logged-in customers) -->
+            <div class="profile-section" id="profile-measurements-section" style="display:none;background:linear-gradient(135deg,#f0fff8,#f9f5ff);border:1.5px solid #c4e8d9;border-radius:16px;margin-bottom:14px;">
+                <h4 class="section-label" style="color:#0F6E56;margin-bottom:8px;">📏 YOUR MEASUREMENTS</h4>
+                <p style="font-size:12px;color:#888780;margin-bottom:12px;">Saved measurements are pre-filled. Edit and save for accurate stitching.</p>
+                <div class="two-col" style="margin-bottom:10px;">
+                    <div>
+                        <label class="field-label">Chest (inches)</label>
+                        <input type="number" id="m-chest" class="phone-input" style="width:100%" placeholder="e.g. 38" min="20" max="60">
+                    </div>
+                    <div>
+                        <label class="field-label">Waist (inches)</label>
+                        <input type="number" id="m-waist" class="phone-input" style="width:100%" placeholder="e.g. 32" min="20" max="60">
+                    </div>
+                    <div>
+                        <label class="field-label">Shoulder (inches)</label>
+                        <input type="number" id="m-shoulder" class="phone-input" style="width:100%" placeholder="e.g. 16" min="10" max="30">
+                    </div>
+                    <div>
+                        <label class="field-label">Hip (inches)</label>
+                        <input type="number" id="m-hip" class="phone-input" style="width:100%" placeholder="e.g. 40" min="20" max="70">
+                    </div>
+                </div>
+                <div style="margin-bottom:10px;">
+                    <label class="field-label">Length (inches)</label>
+                    <input type="number" id="m-length" class="phone-input" style="width:100%" placeholder="e.g. 42" min="10" max="80">
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label class="field-label">Gender</label>
+                    <select id="m-gender" class="phone-input" style="width:100%">
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div id="ai-suggestion-box" style="margin-bottom:10px;"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button id="save-measurements-btn" onclick="saveMeasurements()" style="flex:1;background:#0F6E56;color:white;border:none;padding:10px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;font-weight:500;">💾 Save Measurements</button>
+                    <button id="ai-suggest-btn" onclick="getAISuggestion()" style="flex:1;background:#D85A30;color:white;border:none;padding:10px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;font-weight:500;">✨ AI Suggestion</button>
+                </div>
+                <div id="m-size-result" style="margin-top:8px;font-size:13px;"></div>
+            </div>
+            <div class="profile-section">
+                <h4 class="section-label" data-en="BOOK APPOINTMENT" data-hi="अपॉइंटमेंट बुक करें">BOOK APPOINTMENT</h4>
+                <div class="two-col">
+                    <div>
+                        <label class="field-label" data-en="Delivery Date" data-hi="डिलीवरी तारीख">Preferred Date</label>
+                        <input type="date" id="order-date" class="phone-input" style="width:100%">
+                    </div>
+                    <div>
+                        <label class="field-label" data-en="Garment Type" data-hi="कपड़े का प्रकार">Garment Type</label>
+                        <select id="order-garment" class="phone-input" style="width:100%">
+                            <option value="Saree Blouse">Saree Blouse</option>
+                            <option value="Salwar Kameez">Salwar Kameez</option>
+                            <option value="Lehenga">Lehenga</option>
+                            <option value="Kurta">Kurta</option>
+                            <option value="Suit">Suit</option>
+                            <option value="Shirt">Shirt</option>
+                            <option value="Pant">Pant</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="book-confirm-btn" class="btn-full" style="margin-top:14px" onclick="confirmOrder()" data-en="✅ Confirm Booking"
+                    data-hi="✅ बुकिंग कन्फर्म करें">✅ Confirm Booking</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="screen" id="screen-dashboard">
+        <div class="auth-wrap" style="align-items:flex-start; padding-top:2rem;">
+            <div class="auth-card" style="width:100%; max-width:700px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                    <div>
+                        <h2>My Tailor Dashboard</h2>
+                        <p class="sub">Manage availability, designs, and orders.</p>
+                    </div>
+                    <div style="text-align:right;">
+                        <label style="font-size:12px; font-weight:bold; color:#0F6E56; display:block; margin-bottom:5px;">Accepting Orders</label>
+                        <input type="checkbox" id="dash-active-toggle" style="width:20px; height:20px; cursor:pointer;" onchange="toggleAvailability(this.checked)">
+                    </div>
+                </div>
+
+                <div class="profile-section" style="background:#F9F9F9; padding:15px; border-radius:12px; margin-bottom:20px;">
+                    <h4 class="section-label">INCOMING ORDERS</h4>
+                    <div id="dash-orders-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+                </div>
+
+                <div class="profile-section" style="background:#F9F9F9; padding:15px; border-radius:12px; margin-bottom:20px;">
+                    <h4 class="section-label">ADD NEW DESIGN</h4>
+                    <input type="text" id="design-title" class="phone-input"
+                        placeholder="Design Title (e.g. Bridal Lehenga)" style="width:100%; margin-bottom:10px;">
+                    <input type="text" id="design-price" class="phone-input" placeholder="Price (e.g. ₹5000)"
+                        style="width:100%; margin-bottom:10px;">
+                    <input type="file" id="design-image" accept="image/*" class="phone-input"
+                        style="width:100%; padding:8px; margin-bottom:10px;">
+                    <button class="btn-full" onclick="uploadDesign()">Upload Design</button>
+                </div>
+
+                <h4 class="section-label">MY DESIGNS</h4>
+                <div id="my-designs-list" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MY ORDERS — Customer -->
+    <div class="screen" id="screen-my-orders">
+        <div class="auth-wrap" style="align-items:flex-start;padding-top:2rem;">
+            <div class="auth-card" style="width:100%;max-width:700px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                    <div>
+                        <h2>📦 My Orders</h2>
+                        <p class="sub">Track all your tailor bookings in real time</p>
+                    </div>
+                    <button onclick="show('home')" style="background:#F1EFE8;border:none;padding:8px 16px;border-radius:10px;cursor:pointer;font-size:13px;color:#888;">← Home</button>
+                </div>
+                <div id="customer-orders-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="screen" id="screen-success">
+        <div class="auth-wrap">
+            <div class="auth-card" style="text-align:center">
+                <div class="success-icon">🎉</div>
+                <h2 data-en="Booking Confirmed!" data-hi="बुकिंग कन्फर्म हो गई!">Booking Confirmed!</h2>
+                <p style="color:#888780;font-size:14px;margin:8px 0 1rem"
+                    data-en="Your order has been placed. You will receive an SMS update."
+                    data-hi="आपका ऑर्डर दर्ज हो गया। SMS अपडेट मिलेगा।">Your order has been placed. You will receive an
+                    SMS update.</p>
+                <div class="order-id">TW-2026-<span id="order-num">0001</span></div>
+                <button class="btn-full" onclick="show('home')" data-en="Back to Home" data-hi="होम पर जाएं">Back to
+                    Home</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRACK -->
+    <div class="screen" id="screen-track">
+        <div class="auth-wrap">
+            <div class="auth-card">
+                <h2 data-en="Track Your Order" data-hi="अपना ऑर्डर ट्रैक करें">Track Your Order</h2>
+                <p class="sub" data-en="Enter your Order ID to see live status"
+                    data-hi="लाइव स्टेटस देखने के लिए Order ID डालें">Enter your Order ID to see live status</p>
+                <label class="field-label" data-en="Order ID" data-hi="ऑर्डर ID">Order ID</label>
+                <input class="phone-input" style="width:100%;margin-bottom:1rem" placeholder="e.g. TW-2026-0001"
+                    value="TW-2026-0001">
+                <button class="btn-full" onclick="showTrack()" data-en="Track" data-hi="ट्रैक करें">Track</button>
+                <div id="track-result" style="display:none;margin-top:1.5rem">
+                    <div class="track-timeline">
+                        <div class="track-item done">
+                            <div class="track-dot done-dot"></div>
+                            <div>
+                                <div class="track-time">Mar 20 · 10:00am</div>
+                                <div class="track-title" data-en="✅ Order Confirmed" data-hi="✅ ऑर्डर कन्फर्म">✅ Order
+                                    Confirmed</div>
+                            </div>
+                        </div>
+                        <div class="track-item done">
+                            <div class="track-dot done-dot"></div>
+                            <div>
+                                <div class="track-time">Mar 21 · 2:00pm</div>
+                                <div class="track-title" data-en="✂ In Progress" data-hi="✂ काम चल रहा है">✂ In Progress
+                                </div>
+                            </div>
+                        </div>
+                        <div class="track-item pending">
+                            <div class="track-dot pending-dot"></div>
+                            <div>
+                                <div class="track-time" data-en="Pending" data-hi="बाकी">Pending</div>
+                                <div class="track-title" data-en="🎁 Ready for Pickup" data-hi="🎁 लेने के लिए तैयार">🎁
+                                    Ready for Pickup</div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn-full" style="margin-top:1.5rem" onclick="show('home')" data-en="Back to Home"
+                        data-hi="होम पर जाएं">Back to Home</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ANIMATED LOGIN -->
+    <div class="screen" id="screen-login">
+        <div class="holder">
+            <div class="box">
+                <form autocomplete="off" onsubmit="event.preventDefault(); doAnimatedLogin();">
+                    <h2 data-en="Sign in" data-hi="साइन इन">Sign in</h2>
+                    <div class="inputBox">
+                        <input type="text" id="anim-phone" required="required">
+                        <span data-en="Mobile Number" data-hi="मोबाइल नंबर">Mobile Number</span>
+                        <i></i>
+                    </div>
+                    <div class="inputBox" style="margin-top: 20px;">
+                        <input type="password" id="anim-pass" required="required">
+                        <span data-en="Password" data-hi="पासवर्ड">Password</span>
+                        <i></i>
+                    </div>
+                    <div class="links">
+                        <a href="#" data-en="Forgot Password ?" data-hi="पासवर्ड भूल गए?">Forgot Password ?</a>
+                        <a onclick="window.location.href='register.html'" data-en="Signup" data-hi="साइनअप"
+                            style="cursor:pointer;">Signup</a>
+                    </div>
+                    <input type="submit" id="anim-login-btn" value="Login">
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ══════════════════════════════════════════════════
+         🔥 FIREBASE FRONTEND SDK — AUTO-CONFIGURED
+         Works with LOCAL EMULATOR out of the box.
+         To use REAL Firebase: replace firebaseConfig below.
+         ══════════════════════════════════════════════════ -->
+    <script type="module">
+      import { initializeApp }          from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+      import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+      import { getDatabase, connectDatabaseEmulator, ref, push, set, update, onValue, get }
+                                        from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+      // ── CONFIG ─────────────────────────────────────────────
+      // For LOCAL EMULATOR: keep as-is, start emulator with:
+      //   firebase emulators:start
+      //
+      // For REAL Firebase: replace these values with your
+      // project config from console.firebase.google.com
+      const USE_EMULATOR = true;   // ← set false for real Firebase
+
+      const firebaseConfig = {
+        apiKey:            "AIzaSyDEMO-tailorwala-local-key-00000",
+        authDomain:        "tailorwala-local.firebaseapp.com",
+        databaseURL:       "https://tailorwala-local-default-rtdb.firebaseio.com",
+        projectId:         "tailorwala-local",
+        storageBucket:     "tailorwala-local.appspot.com",
+        messagingSenderId: "000000000000",
+        appId:             "1:000000000000:web:tailorwala000000000000"
+      };
+      // ────────────────────────────────────────────────────────
+
+      let db = null;
+      let analytics = null;
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        db         = getDatabase(app);
+
+        if (USE_EMULATOR) {
+          // Connect to local Firebase emulator
+          connectDatabaseEmulator(db, "127.0.0.1", 9000);
+          console.log("🔧 Firebase connected to LOCAL EMULATOR (localhost:9000)");
+          console.log("   View data at: http://localhost:4000");
+        } else {
+          // Real Firebase — try to load analytics
+          try { analytics = getAnalytics(app); } catch(_) {}
+          console.log("🔥 Firebase PRODUCTION connected");
+        }
+
+        // ── Global helpers used throughout script.js ─────────
+
+        window.fbReady = true;
+
+        window.fbPush = async (path, data) => {
+          try {
+            const r = await push(ref(db, path), { ...data, _ts: Date.now() });
+            return r.key;
+          } catch(e) { console.warn("FB push:", e.message); return null; }
+        };
+
+        window.fbSet = async (path, data) => {
+          try { await set(ref(db, path), { ...data, _ts: Date.now() }); }
+          catch(e) { console.warn("FB set:", e.message); }
+        };
+
+        window.fbUpdate = async (path, data) => {
+          try { await update(ref(db, path), { ...data, _ts: Date.now() }); }
+          catch(e) { console.warn("FB update:", e.message); }
+        };
+
+        window.fbListen = (path, callback) => {
+          try { onValue(ref(db, path), snap => callback(snap.val())); }
+          catch(e) { console.warn("FB listen:", e.message); }
+        };
+
+        window.fbGet = async (path) => {
+          try { const snap = await get(ref(db, path)); return snap.val(); }
+          catch(e) { console.warn("FB get:", e.message); return null; }
+        };
+
+        window.fbLogEvent = (eventName, params = {}) => {
+          try { if (analytics) logEvent(analytics, eventName, params); }
+          catch(_) {}
+        };
+
+        // Test write to confirm connection
+        window.fbSet("_health", { status: "ok", app: "TailorWala", ts: Date.now() });
+
+      } catch(e) {
+        console.warn("Firebase init failed:", e.message);
+        // Provide safe no-op stubs
+        window.fbReady    = false;
+        window.fbPush     = async () => null;
+        window.fbSet      = async () => {};
+        window.fbUpdate   = async () => {};
+        window.fbListen   = () => {};
+        window.fbGet      = async () => null;
+        window.fbLogEvent = () => {};
+      }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/gh/anandchowdhary/verly@1.1.0/dist/verly.bundle.js"></script>
+    <script src="script.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if (splash) {
+                    splash.classList.add('hide');
+                    document.body.style.overflow = '';
+                    setTimeout(() => splash.remove(), 800);
+                }
+            }, 1500);
+        });
+    </script>
+</body>
+
+</html>

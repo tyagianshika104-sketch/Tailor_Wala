@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TailorWala — Firebase Setup Guide</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --teal:#0F6E56; --orange:#D85A30; --bg:#F1EFE8; --card:#fff; --text:#2C2C2A; --muted:#888780; --border:rgba(0,0,0,0.10); }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); }
+    .nav { background:#fff; border-bottom:1px solid var(--border); padding:0 2rem; height:56px; display:flex; align-items:center; justify-content:space-between; }
+    .brand { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; color:var(--teal); text-decoration:none; }
+    .brand span { color:var(--orange); }
+    .page { max-width:860px; margin:0 auto; padding:2rem 1.5rem 4rem; }
+    .hero { background:linear-gradient(135deg,var(--teal),#085041); color:#fff; border-radius:20px; padding:2.5rem; margin-bottom:2rem; }
+    .hero h1 { font-family:'Syne',sans-serif; font-size:2rem; margin-bottom:0.5rem; }
+    .hero p { opacity:0.85; font-size:15px; line-height:1.6; }
+    .step-card { background:#fff; border-radius:16px; border:1px solid var(--border); margin-bottom:1.25rem; overflow:hidden; }
+    .step-header { display:flex; align-items:center; gap:14px; padding:1.1rem 1.5rem; border-bottom:1px solid var(--border); background:#FAFAF8; }
+    .step-num { width:36px; height:36px; background:var(--teal); color:#fff; border-radius:10px; display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-weight:700; font-size:16px; flex-shrink:0; }
+    .step-title { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; }
+    .step-body { padding:1.25rem 1.5rem; }
+    .step-body p { font-size:14px; color:#555; line-height:1.7; margin-bottom:10px; }
+    .step-body ol, .step-body ul { padding-left:1.2rem; font-size:14px; color:#555; line-height:2; }
+    .code { background:#1E1E2E; color:#CDD6F4; font-family:'JetBrains Mono',monospace; font-size:13px; border-radius:12px; padding:1.1rem 1.25rem; margin:10px 0; overflow-x:auto; line-height:1.8; position:relative; }
+    .code .key { color:#CBA6F7; }
+    .code .val { color:#A6E3A1; }
+    .code .cmt { color:#6C7086; }
+    .code .env-key { color:#89DCEB; }
+    .btn-link { display:inline-flex; align-items:center; gap:6px; background:var(--teal); color:#fff; text-decoration:none; padding:10px 20px; border-radius:10px; font-size:14px; font-weight:600; margin-top:8px; }
+    .btn-link:hover { background:#085041; }
+    .data-map { background:#F0FFF9; border:1.5px solid #C4EBD9; border-radius:12px; padding:1rem 1.25rem; font-family:'JetBrains Mono',monospace; font-size:12px; line-height:2; color:#1a3a2a; margin:10px 0; }
+    .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+    .badge-green { background:#D1FAE5; color:#065F46; }
+    .badge-orange { background:#FEF3C7; color:#92400E; }
+    .tip { background:#FEF9E7; border-left:4px solid var(--orange); padding:10px 14px; border-radius:0 8px 8px 0; font-size:13px; color:#7a4a10; margin:10px 0; }
+    .check-list { list-style:none; padding:0; }
+    .check-list li { display:flex; align-items:flex-start; gap:8px; font-size:14px; color:#555; padding:5px 0; }
+    .check-list li::before { content:'✅'; flex-shrink:0; }
+    .db-path { color:var(--teal); font-weight:600; }
+    hr { border:none; border-top:1px solid var(--border); margin:1.5rem 0; }
+  </style>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="index.html">✂ Tailor<span>Wala</span></a>
+  <span style="font-size:13px;color:var(--muted);">🔥 Firebase Setup Guide</span>
+</nav>
+
+<div class="page">
+
+  <div class="hero">
+    <h1>🔥 Firebase Setup Guide</h1>
+    <p>Connect TailorWala to Firebase Realtime Database for live cloud data sync. All users, orders, and measurements will be stored in Firebase automatically.</p>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Create a Firebase Project</div>
+    </div>
+    <div class="step-body">
+      <p>Go to the Firebase Console and create a new project for TailorWala.</p>
+      <ol>
+        <li>Visit <strong>console.firebase.google.com</strong></li>
+        <li>Click <strong>"Add project"</strong></li>
+        <li>Name it <strong>tailorwala</strong> (or anything you like)</li>
+        <li>Enable Google Analytics (recommended)</li>
+        <li>Click <strong>"Create project"</strong></li>
+      </ol>
+      <a class="btn-link" href="https://console.firebase.google.com" target="_blank">🔗 Open Firebase Console</a>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Enable Realtime Database</div>
+    </div>
+    <div class="step-body">
+      <p>This is where all TailorWala data (users, orders, measurements) gets stored in the cloud.</p>
+      <ol>
+        <li>In Firebase Console, click <strong>Build → Realtime Database</strong></li>
+        <li>Click <strong>"Create Database"</strong></li>
+        <li>Choose your server location (Asia for India)</li>
+        <li>Select <strong>"Start in test mode"</strong> (you can secure it later)</li>
+        <li>Click <strong>"Enable"</strong></li>
+      </ol>
+      <div class="tip">💡 Your database URL will look like: <code>https://tailorwala-default-rtdb.firebaseio.com</code></div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Get Your Frontend Config (for index.html)</div>
+    </div>
+    <div class="step-body">
+      <p>This config connects the browser directly to Firebase.</p>
+      <ol>
+        <li>In Firebase Console → <strong>Project Settings</strong> (gear icon)</li>
+        <li>Scroll to <strong>"Your apps"</strong> → Click <strong>"Add app"</strong> → Choose <strong>Web (&lt;/&gt;)</strong></li>
+        <li>Register the app with a nickname (e.g. <em>TailorWala Web</em>)</li>
+        <li>Copy the <code>firebaseConfig</code> object shown</li>
+      </ol>
+      <p>Open <strong>index.html</strong> and find this section near the bottom, then paste your values:</p>
+      <div class="code">
+<span class="cmt">// ── YOUR FIREBASE CONFIG ─────────────────────────────</span>
+<span class="key">const</span> firebaseConfig = {
+  <span class="key">apiKey</span>:            <span class="val">"AIzaSyXXXXXXXXXXXXXXXXX"</span>,
+  <span class="key">authDomain</span>:        <span class="val">"tailorwala.firebaseapp.com"</span>,
+  <span class="key">databaseURL</span>:       <span class="val">"https://tailorwala-default-rtdb.firebaseio.com"</span>,
+  <span class="key">projectId</span>:         <span class="val">"tailorwala"</span>,
+  <span class="key">storageBucket</span>:     <span class="val">"tailorwala.appspot.com"</span>,
+  <span class="key">messagingSenderId</span>: <span class="val">"123456789012"</span>,
+  <span class="key">appId</span>:             <span class="val">"1:123456789012:web:abcdef123456"</span>,
+  <span class="key">measurementId</span>:     <span class="val">"G-XXXXXXXXXX"</span>
+};
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Get Service Account Key (for server.js)</div>
+    </div>
+    <div class="step-body">
+      <p>The backend (Node.js server) uses Firebase Admin SDK. It needs a private service account key.</p>
+      <ol>
+        <li>Firebase Console → <strong>Project Settings → Service accounts</strong></li>
+        <li>Click <strong>"Generate new private key"</strong></li>
+        <li>A JSON file will download — <strong>keep it secret, never commit to git!</strong></li>
+        <li>Open the JSON and copy the values into your <strong>.env</strong> file</li>
+      </ol>
+      <div class="tip">⚠️ Never upload your service account JSON to GitHub. Add it to .gitignore.</div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Configure your .env file</div>
+    </div>
+    <div class="step-body">
+      <p>In your project folder, rename <strong>.env.example</strong> to <strong>.env</strong> and fill in all values:</p>
+      <div class="code">
+<span class="cmt"># Server</span>
+<span class="env-key">PORT</span>=3000
+
+<span class="cmt"># Gemini AI</span>
+<span class="env-key">GEMINI_API_KEY</span>=<span class="val">AIzaSyXXXXXXXXXXXXXX</span>
+
+<span class="cmt"># Firebase Admin (from service account JSON)</span>
+<span class="env-key">FIREBASE_PROJECT_ID</span>=<span class="val">tailorwala</span>
+<span class="env-key">FIREBASE_CLIENT_EMAIL</span>=<span class="val"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="32545b4057505341571f53565f5b5c4156591f4a4a4a4a4a7246535b5e5d4045535e531c5b535f1c55415740445b51575351515d475c461c515d5f">[email&#160;protected]</a></span>
+<span class="env-key">FIREBASE_PRIVATE_KEY</span>=<span class="val">"-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBg...\n-----END PRIVATE KEY-----\n"</span>
+<span class="env-key">FIREBASE_DATABASE_URL</span>=<span class="val">https://tailorwala-default-rtdb.firebaseio.com</span>
+      </div>
+      <div class="tip">💡 The FIREBASE_PRIVATE_KEY must be wrapped in double quotes and have <code>\n</code> for newlines.</div>
+    </div>
+  </div>
+
+  <!-- STEP 6 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Install & Run</div>
+    </div>
+    <div class="step-body">
+      <div class="code">
+<span class="cmt"># Install all dependencies (including firebase-admin)</span>
+npm install
+
+<span class="cmt"># Start the server</span>
+node server.js
+
+<span class="cmt"># You should see:</span>
+<span class="val">✅  SQLite connected.</span>
+<span class="val">🔥  Firebase Admin connected → https://tailorwala-default-rtdb.firebaseio.com</span>
+<span class="val">🧵  TailorWala v3.0 is running!</span>
+<span class="val">🌐  App: http://localhost:3000</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA STRUCTURE -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">📊</div>
+      <div class="step-title">Firebase Database Structure</div>
+    </div>
+    <div class="step-body">
+      <p>This is how your data is organized in Firebase Realtime Database:</p>
+      <div class="data-map">
+tailorwala-default-rtdb/
+├── <span class="db-path">users/</span>
+│   └── {auto-key}: { id, name, username, phone, role, createdAt }
+│
+├── <span class="db-path">tailors/</span>
+│   └── {auto-key}: { id, userId, shopName, specialty, area, city, isActive }
+│
+├── <span class="db-path">orders/</span>
+│   └── {auto-key}: { orderId, customerId, tailorId, garmentType,
+│                     measurements, status, estimatedTime, createdAt }
+│
+├── <span class="db-path">measurements/</span>
+│   └── {customerId}: { chest, waist, shoulder, hip, length, gender, size }
+│
+├── <span class="db-path">designs/</span>
+│   └── {tailorId}/
+│       └── {auto-key}: { designId, title, price }
+│
+└── <span class="db-path">activity/</span>
+    ├── logins/        { userId, role, createdAt }
+    ├── orders_placed/ { orderId, garmentType, createdAt }
+    ├── ai_suggestions/{ garmentType, size, createdAt }
+    └── status_updates/{ orderId, status, createdAt }
+      </div>
+    </div>
+  </div>
+
+  <!-- WHAT'S SYNCED -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">✅</div>
+      <div class="step-title">What Gets Synced to Firebase</div>
+    </div>
+    <div class="step-body">
+      <ul class="check-list">
+        <li>Every new user registration (customer + tailor)</li>
+        <li>Every order placed — with full measurements</li>
+        <li>Order status updates (accepted / rejected / completed)</li>
+        <li>Customer body measurements (saved per customer ID)</li>
+        <li>Tailor availability toggle (is_active)</li>
+        <li>AI suggestion usage logs</li>
+        <li>Login activity</li>
+        <li>Design uploads (title + price, not image data)</li>
+        <li>All analytics events from frontend</li>
+      </ul>
+      <hr>
+      <p style="font-size:13px;color:var(--muted);">Image
